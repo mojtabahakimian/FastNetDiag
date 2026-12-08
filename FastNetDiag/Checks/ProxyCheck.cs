@@ -4,7 +4,7 @@ using Microsoft.Win32;
 
 namespace FastNetDiag.Checks;
 
-internal sealed class ProxyCheck(ProxyState proxy) : DiagnosticCheck("proxy", "شبکهٔ محلی", "دسترسی به پراکسی", true)
+internal sealed class ProxyCheck(ProxyState proxy, int timeoutMs) : DiagnosticCheck("proxy", "شبکهٔ محلی", "دسترسی به پراکسی", true)
 {
     internal const string SettingsKey = @"Software\Microsoft\Windows\CurrentVersion\Internet Settings";
 
@@ -80,28 +80,37 @@ internal sealed class ProxyCheck(ProxyState proxy) : DiagnosticCheck("proxy", "�
                 : "پراکسی ثابتی تنظیم نشده است.");
         }
 
-        var results = await Task.WhenAll(proxy.Endpoints.Select(endpoint => TestAsync(endpoint, token))).ConfigureAwait(false);
+        using var probeTimeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+        probeTimeout.CancelAfter(Math.Max(50, timeoutMs * 4 / 5));
+        var results = await Task.WhenAll(proxy.Endpoints.Select(endpoint => TestAsync(endpoint, probeTimeout.Token, token)))
+            .ConfigureAwait(false);
         var details = string.Join(Environment.NewLine, results.Select(result => result.Detail)
             .Concat(proxy.InvalidSources));
         var available = results.Count(result => result.Reachable);
         return available == 0
-            ? Result(DiagnosticStatus.Error, "هیچ مقصد پراکسی تنظیم‌شده‌ای پاسخ نداد.", details, actions: ["proxy-off"])
+            ? Result(DiagnosticStatus.Error, "هیچ مقصد پراکسی تنظیم‌شده‌ای پاسخ نداد.", details,
+                actions: proxy.WindowsEnabled ? ["proxy-off"] : null)
             : available < results.Length || proxy.InvalidSources.Count > 0
                 ? Result(DiagnosticStatus.Warning, "بخشی از تنظیمات یا مقصدهای پراکسی مشکل دارد.", details)
                 : Result(DiagnosticStatus.Success, "اتصال TCP به مقصدهای پراکسی برقرار شد.", details);
     }
 
-    private async Task<(bool Reachable, string Detail)> TestAsync(ProxyEndpoint endpoint, CancellationToken token)
+    private async Task<(bool Reachable, string Detail)> TestAsync(ProxyEndpoint endpoint,
+        CancellationToken probeToken, CancellationToken outerToken)
     {
         var identity = $"{endpoint.Source} / {endpoint.Host}:{endpoint.Port}";
         try
         {
-            var latency = await ConnectAsync(endpoint.Host, endpoint.Port, token).ConfigureAwait(false);
+            var latency = await ConnectAsync(endpoint.Host, endpoint.Port, probeToken).ConfigureAwait(false);
             return (true, $"{identity} / {latency:0.#} ms");
         }
         catch (SocketException exception)
         {
             return (false, $"{identity} / {exception.SocketErrorCode}");
+        }
+        catch (OperationCanceledException) when (!outerToken.IsCancellationRequested)
+        {
+            return (false, $"{identity} / TimedOut");
         }
     }
 }

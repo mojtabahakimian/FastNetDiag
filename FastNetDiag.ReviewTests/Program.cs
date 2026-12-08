@@ -57,6 +57,7 @@ internal static class Program
 
         failed += AdapterInventoryTests.Run();
         failed += Task.Run(DiagnosticChecksTests.RunAsync).GetAwaiter().GetResult();
+        failed += Task.Run(LifecycleTests.RunAsync).GetAwaiter().GetResult();
         return failed == 0 ? 0 : 1;
     }
 

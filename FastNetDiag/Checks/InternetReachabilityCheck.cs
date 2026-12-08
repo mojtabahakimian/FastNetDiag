@@ -25,18 +25,29 @@ internal sealed class InternetReachabilityCheck(string[] addresses, int timeoutM
     private async Task<(double? Latency, string Details)> ProbeAddressAsync(string address, CancellationToken token)
     {
         string icmp;
-        using var ping = new Ping();
-        try
+        var icmpTimeoutMs = Math.Clamp(timeoutMs / 3, 30, 400);
+        using (var icmpTimeout = CancellationTokenSource.CreateLinkedTokenSource(token))
+        using (var ping = new Ping())
         {
-            var reply = await ping.SendPingAsync(IPAddress.Parse(address),
-                TimeSpan.FromMilliseconds(Math.Clamp(timeoutMs / 3, 30, 400)), cancellationToken: token).ConfigureAwait(false);
-            if (reply.Status == IPStatus.Success)
-                return (reply.RoundtripTime, $"{address}  ICMP {reply.RoundtripTime} ms");
-            icmp = reply.Status.ToString();
-        }
-        catch (PingException exception)
-        {
-            icmp = exception.GetType().Name;
+            icmpTimeout.CancelAfter(icmpTimeoutMs);
+            try
+            {
+                var reply = await ping.SendPingAsync(IPAddress.Parse(address),
+                    TimeSpan.FromMilliseconds(icmpTimeoutMs), cancellationToken: icmpTimeout.Token)
+                    .WaitAsync(icmpTimeout.Token)
+                    .ConfigureAwait(false);
+                if (reply.Status == IPStatus.Success)
+                    return (reply.RoundtripTime, $"{address}  ICMP {reply.RoundtripTime} ms");
+                icmp = reply.Status.ToString();
+            }
+            catch (PingException exception)
+            {
+                icmp = exception.GetType().Name;
+            }
+            catch (OperationCanceledException) when (!token.IsCancellationRequested)
+            {
+                icmp = nameof(IPStatus.TimedOut);
+            }
         }
 
         using var tcpTimeout = CancellationTokenSource.CreateLinkedTokenSource(token);

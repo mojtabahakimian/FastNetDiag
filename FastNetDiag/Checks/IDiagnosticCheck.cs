@@ -20,6 +20,7 @@ internal abstract class DiagnosticCheck(string id, string category, string name,
         DiagnosticResult result;
         try
         {
+            timeout.Token.ThrowIfCancellationRequested();
             result = await ObserveAsync(timeout.Token).WaitAsync(timeout.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException)

@@ -49,8 +49,14 @@ public sealed class AdminFixAction(string adapterId) : IRemediationAction
         }
         catch (OperationCanceledException)
         {
-            if (!process.HasExited)
-                process.Kill();
+            try
+            {
+                if (!process.HasExited)
+                    process.Kill();
+            }
+            catch (InvalidOperationException)
+            {
+            }
             return 4;
         }
     }

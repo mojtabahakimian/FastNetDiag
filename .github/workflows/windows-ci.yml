@@ -1,0 +1,22 @@
+name: Windows CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build application and regression runner
+        run: dotnet build FastNetDiag.ReviewTests/FastNetDiag.ReviewTests.csproj -c Release
+      - name: Run Windows regression suite
+        run: dotnet run --project FastNetDiag.ReviewTests/FastNetDiag.ReviewTests.csproj -c Release --no-build

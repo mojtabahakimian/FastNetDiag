@@ -44,5 +44,5 @@ public sealed record AppConfig
 
     private static bool IsWebUrl(string? value) =>
         Uri.TryCreate(value, UriKind.Absolute, out var uri) &&
-        uri.Scheme is "http" or "https" && uri.Host.Length > 0 && uri.UserInfo.Length == 0;
+        uri.Scheme is "http" or "https" && uri.Host.Length > 0 && uri.Port > 0 && uri.UserInfo.Length == 0;
 }

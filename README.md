@@ -115,6 +115,16 @@ dotnet publish -c Release -r win-x64 --self-contained false /p:PublishSingleFile
 
 خروجی انتشار در `bin\Release\net8.0-windows\win-x64\publish` قرار می‌گیرد. فایل JSON جداگانه کنار فایل اجرایی قرار می‌گیرد تا قابل ویرایش باشد.
 
+## آزمون رگرسیون
+
+از ریشهٔ مخزن اجرا کنید:
+
+```powershell
+dotnet run --project FastNetDiag.ReviewTests/FastNetDiag.ReviewTests.csproj -c Release
+```
+
+این پروژه آزمون‌ها را با یک برنامهٔ کنسولی WPF روی ویندوز اجرا می‌کند. در صورت شکست آزمون، کد خروج غیرصفر است. گردش کار Windows CI همین فرمان را پس از ساخت پروژه برای push و pull request اجرا می‌کند.
+
 ## چک‌لیست آزمون دستی
 
 | سناریو | نتیجهٔ مورد انتظار |
