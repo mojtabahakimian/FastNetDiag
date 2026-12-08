@@ -55,6 +55,7 @@ internal static class Program
             Console.WriteLine("PASS F2: the item name matches the displayed action.");
         }
 
+        failed += AdapterInventoryTests.Run();
         failed += Task.Run(DiagnosticChecksTests.RunAsync).GetAwaiter().GetResult();
         return failed == 0 ? 0 : 1;
     }
