@@ -2,70 +2,84 @@ using System.Globalization;
 using System.IO;
 using FastNetDiag.Infrastructure;
 using FastNetDiag.Models;
+using FastNetDiag.Resources;
 using FastNetDiag.Services;
 
 namespace FastNetDiag.ViewModels;
 
-public sealed class SettingInput(string label) : ObservableObject
+public sealed class SettingInput(Func<string> label) : ObservableObject
 {
     private string _value = "";
-    public string Label { get; } = label;
+    public string Label => label();
     public string Value { get => _value; set => Set(ref _value, value); }
+    public void RefreshLabel() => Notify(nameof(Label));
 }
 
 public sealed class SettingsViewModel : ObservableObject
 {
     private readonly ConfigService _service;
     private readonly CancellationToken _token;
-    private readonly SettingInput _target = new("نام یا IP میزبان دمو");
-    private readonly SettingInput _ports = new("پورت‌های TCP (جداشده با ویرگول)");
-    private readonly SettingInput _http = new("نشانی وب عمومی");
-    private readonly SettingInput _internal = new("نشانی وب داخلی (اختیاری)");
-    private readonly SettingInput _domain = new("دامنهٔ آزمون DNS");
-    private readonly SettingInput _ips = new("نشانی‌های IP آزمون اینترنت (جداشده با ویرگول)");
-    private readonly SettingInput _ncsi = new("نشانی آزمون ورود به شبکه");
-    private readonly SettingInput _body = new("متن مورد انتظار آزمون ورود به شبکه");
-    private readonly SettingInput _timeout = new("مهلت هر آزمون، به میلی‌ثانیه");
-    private readonly SettingInput _budget = new("مهلت کل آزمون‌ها، به میلی‌ثانیه");
+    private readonly SettingInput _target = new(() => Strings.T("نام یا IP میزبان دمو", "Demo host name or IP"));
+    private readonly SettingInput _ports = new(() => Strings.T("پورت‌های TCP (جداشده با ویرگول)", "TCP ports (comma-separated)"));
+    private readonly SettingInput _http = new(() => Strings.T("نشانی وب عمومی", "Public web URL"));
+    private readonly SettingInput _internal = new(() => Strings.T("نشانی وب داخلی (اختیاری)", "Internal web URL (optional)"));
+    private readonly SettingInput _domain = new(() => Strings.T("دامنهٔ آزمون DNS", "DNS test domain"));
+    private readonly SettingInput _ips = new(() => Strings.T("نشانی‌های IP آزمون اینترنت (جداشده با ویرگول)", "Internet test IPs (comma-separated)"));
+    private readonly SettingInput _ncsi = new(() => Strings.T("نشانی آزمون ورود به شبکه", "Captive portal probe URL"));
+    private readonly SettingInput _body = new(() => Strings.T("متن مورد انتظار آزمون ورود به شبکه", "Expected captive portal body"));
+    private readonly SettingInput _timeout = new(() => Strings.T("مهلت هر آزمون، به میلی‌ثانیه", "Per-probe timeout (ms)"));
+    private readonly SettingInput _budget = new(() => Strings.T("مهلت کل آزمون‌ها، به میلی‌ثانیه", "Total probe budget (ms)"));
     private string _message = "";
+    private string _messageKind = "Info";
     private string _path = "";
     private bool _ready;
     private bool _saving;
 
-    public SettingsViewModel(ConfigService service, CancellationToken token)
+    public SettingsViewModel(ConfigService service, CancellationToken token, UiStrings? ui = null)
     {
         _service = service;
         _token = token;
+        Ui = ui ?? new UiStrings();
         Fields = [_target, _ports, _http, _internal, _domain, _ips, _ncsi, _body, _timeout, _budget];
         ResetCommand = new(() =>
         {
             _resetAdvanced = true;
             LoadFields(new AppConfig());
-            Message = "مقادیر پیش‌فرض در فرم قرار گرفت. برای اعمال، ذخیره کنید.";
+            SetMessage(Strings.T("مقادیر پیش‌فرض در فرم قرار گرفت. برای اعمال، ذخیره کنید.", "Default values loaded. Click Save to apply."), "Info");
         }, () => CanEdit);
         ValidateCommand = new(() =>
         {
             if (ReadForm() is not null)
-                Message = "مقادیر معتبرند.";
+                SetMessage(Strings.T("مقادیر معتبرند.", "Settings are valid."), "Success");
         }, () => CanEdit);
-        SaveCommand = new(SaveAsync, _ => Message = "ذخیرهٔ تنظیمات ممکن نبود.", () => CanEdit);
+        SaveCommand = new(SaveAsync, _ => SetMessage(Strings.T("ذخیرهٔ تنظیمات ممکن نبود.", "Could not save settings."), "Error"), () => CanEdit);
     }
 
+    public UiStrings Ui { get; }
     public IReadOnlyList<SettingInput> Fields { get; }
     private bool _resetAdvanced;
     public AppConfig Current { get; private set; } = new();
     public string Message { get => _message; private set => Set(ref _message, value); }
+    public string MessageKind { get => _messageKind; private set => Set(ref _messageKind, value); }
     public string SavedPath { get => _path; private set => Set(ref _path, value); }
     public bool CanEdit => _ready && !_saving;
     public RelayCommand ResetCommand { get; }
     public RelayCommand ValidateCommand { get; }
     public AsyncRelayCommand SaveCommand { get; }
 
+    public void RefreshLanguage()
+    {
+        foreach (var field in Fields)
+            field.RefreshLabel();
+        if (!string.IsNullOrEmpty(Message))
+            SetMessage("", "Info");
+    }
+
     public void Initialize(ConfigLoadResult result)
     {
         Current = result.Config;
         LoadFields(result.Config);
-        Message = result.Notice ?? "";
+        SetMessage(result.Notice ?? "", string.IsNullOrWhiteSpace(result.Notice) ? "Info" : "Error");
         _ready = true;
         RefreshControls();
     }
@@ -103,7 +117,7 @@ public sealed class SettingsViewModel : ObservableObject
         var errors = config.Validate();
         if (errors.Count == 0)
             return config;
-        Message = string.Join('\n', errors);
+        SetMessage(string.Join('\n', errors), "Error");
         return null;
     }
 
@@ -119,17 +133,23 @@ public sealed class SettingsViewModel : ObservableObject
             SavedPath = await Task.Run(() => _service.SaveAsync(config, _token), _token);
             Current = config;
             _resetAdvanced = false;
-            Message = "تنظیمات ذخیره شد و در اجرای بعدی عیب‌یابی استفاده می‌شود.";
+            SetMessage(Strings.T("تنظیمات ذخیره شد و در اجرای بعدی عیب‌یابی استفاده می‌شود.", "Settings saved and will apply on the next diagnostic run."), "Success");
         }
         catch (Exception exception) when (exception is UnauthorizedAccessException or IOException)
         {
-            Message = "فایل تنظیمات ذخیره نشد. دسترسی نوشتن و فضای دیسک را بررسی کنید.";
+            SetMessage(Strings.T("فایل تنظیمات ذخیره نشد. دسترسی نوشتن و فضای دیسک را بررسی کنید.", "Failed to save settings. Check write permissions and disk space."), "Error");
         }
         finally
         {
             _saving = false;
             RefreshControls();
         }
+    }
+
+    private void SetMessage(string text, string kind)
+    {
+        MessageKind = kind;
+        Message = text;
     }
 
     private void RefreshControls()

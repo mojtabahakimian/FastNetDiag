@@ -1,16 +1,17 @@
 using System.Net;
 using System.Net.NetworkInformation;
 using FastNetDiag.Models;
+using FastNetDiag.Resources;
 
 namespace FastNetDiag.Checks;
 
 internal sealed class GatewayPingCheck(IPAddress? gateway, int budgetMs)
-    : DiagnosticCheck("gateway", "شبکهٔ محلی", "پاسخ دروازه", true)
+    : DiagnosticCheck("gateway", Strings.CategoryLocal, Strings.T("پاسخ دروازه", "Gateway Ping"), true)
 {
     protected override async Task<DiagnosticResult> ProbeAsync(CancellationToken token)
     {
         if (gateway is null)
-            return Result(DiagnosticStatus.Skipped, "دروازه‌ای برای آزمون پیدا نشد.");
+            return Result(DiagnosticStatus.Skipped, Strings.T("دروازه‌ای برای آزمون پیدا نشد.", "No gateway found to test."));
 
         var spacingMs = Math.Min(35, budgetMs / 14);
         var sampleTimeout = TimeSpan.FromMilliseconds(Math.Max(20, budgetMs / 2));
@@ -22,14 +23,16 @@ internal sealed class GatewayPingCheck(IPAddress? gateway, int budgetMs)
         var received = samples.Where(value => value.HasValue).Select(value => (double)value!.Value).ToArray();
         var loss = 100 - received.Length * 25;
         if (received.Length == 0)
-            return Result(DiagnosticStatus.Error, "دروازه به پینگ پاسخ نداد.", gateway.ToString(), loss: loss);
+            return Result(DiagnosticStatus.Error, Strings.T("دروازه به پینگ پاسخ نداد.", "Gateway did not respond to ping."), gateway.ToString(), loss: loss);
 
         var jitter = received.Length < 2 ? (double?)null :
             received.Zip(received.Skip(1), (a, b) => Math.Abs(a - b)).Average();
         var latency = received.Average();
         var degraded = loss > 0 || latency >= 100 || jitter >= 40;
         return Result(degraded ? DiagnosticStatus.Warning : DiagnosticStatus.Success,
-            degraded ? "پاسخ دروازه کند یا ناپایدار است." : "دروازه پاسخ می‌دهد.",
+            degraded
+                ? Strings.T("پاسخ دروازه کند یا ناپایدار است.", "Gateway response is slow or unstable.")
+                : Strings.T("دروازه پاسخ می‌دهد.", "Gateway is responding."),
             gateway.ToString(), latency, jitter, loss);
     }
 

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using FastNetDiag.Checks;
+using FastNetDiag.Resources;
 using Microsoft.Win32;
 
 namespace FastNetDiag.Remediation;
@@ -24,7 +25,9 @@ public sealed class DisableProxyAction : IRemediationAction
                 lastError = Marshal.GetLastWin32Error();
         }
         return lastError == 0
-            ? "پراکسی دستی کاربر فعلی غیرفعال شد."
-            : $"پراکسی دستی غیرفعال شد. اگر مرورگر هنوز از آن استفاده می‌کند، مرورگر را دوباره باز کنید ({new Win32Exception(lastError).NativeErrorCode}).";
+            ? Strings.T("پراکسی دستی کاربر فعلی غیرفعال شد.", "Current-user manual proxy disabled.")
+            : Strings.T(
+                $"پراکسی دستی غیرفعال شد. اگر مرورگر هنوز از آن استفاده می‌کند، مرورگر را دوباره باز کنید ({new Win32Exception(lastError).NativeErrorCode}).",
+                $"Manual proxy disabled. Restart your browser if it continues using the old setting ({new Win32Exception(lastError).NativeErrorCode}).");
     }, token);
 }

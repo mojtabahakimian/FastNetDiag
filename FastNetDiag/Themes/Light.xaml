@@ -1,0 +1,86 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Color Palette: Warm off-white, mist grey, muted blue-grey, soft sage, restrained dusty-blue accent -->
+    <Color x:Key="BgCanvasColor">#F6F7F5</Color>
+    <Color x:Key="BgChromeColor">#E8ECEA</Color>
+    <Color x:Key="BgSurfaceColor">#FFFFFF</Color>
+    <Color x:Key="BgSurfaceSubtleColor">#F1F4F2</Color>
+    <Color x:Key="BgHoverColor">#DDE4E1</Color>
+    <Color x:Key="BgPressedColor">#CFD8D4</Color>
+    <Color x:Key="BgSelectedColor">#C9D8D3</Color>
+    <Color x:Key="BgOverlayColor">#EBFFFFFF</Color>
+
+    <Color x:Key="BorderSubtleColor">#CFD8D4</Color>
+    <Color x:Key="BorderControlColor">#658083</Color>
+    <Color x:Key="BorderAccentColor">#436B70</Color>
+
+    <Color x:Key="TextPrimaryColor">#26383B</Color>
+    <Color x:Key="TextSecondaryColor">#485D61</Color>
+    <Color x:Key="TextMutedColor">#4F6569</Color>
+
+    <Color x:Key="AccentPrimaryColor">#436B70</Color>
+    <Color x:Key="AccentHoverColor">#37595D</Color>
+    <Color x:Key="AccentPressedColor">#2C484B</Color>
+    <Color x:Key="AccentTextColor">#FFFFFF</Color>
+    <Color x:Key="AccentTintColor">#DDE8E5</Color>
+    <Color x:Key="FocusRingColor">#26383B</Color>
+
+    <Color x:Key="SuccessSurfaceColor">#E9F2ED</Color>
+    <Color x:Key="SuccessBorderColor">#3E7858</Color>
+    <Color x:Key="SuccessInkColor">#1E5236</Color>
+
+    <Color x:Key="WarningSurfaceColor">#F7EFE2</Color>
+    <Color x:Key="WarningBorderColor">#9E6D28</Color>
+    <Color x:Key="WarningInkColor">#69440D</Color>
+
+    <Color x:Key="ErrorSurfaceColor">#F8EAE8</Color>
+    <Color x:Key="ErrorBorderColor">#A3423A</Color>
+    <Color x:Key="ErrorInkColor">#75251F</Color>
+
+    <Color x:Key="InfoSurfaceColor">#E8ECEA</Color>
+    <Color x:Key="InfoBorderColor">#5E797D</Color>
+    <Color x:Key="InfoInkColor">#26383B</Color>
+
+    <Color x:Key="ShadowColor">#26383B</Color>
+
+    <!-- Brushes -->
+    <SolidColorBrush x:Key="BgCanvasBrush" Color="{StaticResource BgCanvasColor}"/>
+    <SolidColorBrush x:Key="BgChromeBrush" Color="{StaticResource BgChromeColor}"/>
+    <SolidColorBrush x:Key="BgSurfaceBrush" Color="{StaticResource BgSurfaceColor}"/>
+    <SolidColorBrush x:Key="BgSurfaceSubtleBrush" Color="{StaticResource BgSurfaceSubtleColor}"/>
+    <SolidColorBrush x:Key="BgHoverBrush" Color="{StaticResource BgHoverColor}"/>
+    <SolidColorBrush x:Key="BgPressedBrush" Color="{StaticResource BgPressedColor}"/>
+    <SolidColorBrush x:Key="BgSelectedBrush" Color="{StaticResource BgSelectedColor}"/>
+    <SolidColorBrush x:Key="BgOverlayBrush" Color="{StaticResource BgOverlayColor}"/>
+
+    <SolidColorBrush x:Key="BorderSubtleBrush" Color="{StaticResource BorderSubtleColor}"/>
+    <SolidColorBrush x:Key="BorderControlBrush" Color="{StaticResource BorderControlColor}"/>
+    <SolidColorBrush x:Key="BorderAccentBrush" Color="{StaticResource BorderAccentColor}"/>
+
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextPrimaryColor}"/>
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource TextSecondaryColor}"/>
+    <SolidColorBrush x:Key="TextMutedBrush" Color="{StaticResource TextMutedColor}"/>
+
+    <SolidColorBrush x:Key="AccentPrimaryBrush" Color="{StaticResource AccentPrimaryColor}"/>
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="{StaticResource AccentHoverColor}"/>
+    <SolidColorBrush x:Key="AccentPressedBrush" Color="{StaticResource AccentPressedColor}"/>
+    <SolidColorBrush x:Key="AccentTextBrush" Color="{StaticResource AccentTextColor}"/>
+    <SolidColorBrush x:Key="AccentTintBrush" Color="{StaticResource AccentTintColor}"/>
+    <SolidColorBrush x:Key="FocusRingBrush" Color="{StaticResource FocusRingColor}"/>
+
+    <SolidColorBrush x:Key="SuccessSurfaceBrush" Color="{StaticResource SuccessSurfaceColor}"/>
+    <SolidColorBrush x:Key="SuccessBorderBrush" Color="{StaticResource SuccessBorderColor}"/>
+    <SolidColorBrush x:Key="SuccessInkBrush" Color="{StaticResource SuccessInkColor}"/>
+
+    <SolidColorBrush x:Key="WarningSurfaceBrush" Color="{StaticResource WarningSurfaceColor}"/>
+    <SolidColorBrush x:Key="WarningBorderBrush" Color="{StaticResource WarningBorderColor}"/>
+    <SolidColorBrush x:Key="WarningInkBrush" Color="{StaticResource WarningInkColor}"/>
+
+    <SolidColorBrush x:Key="ErrorSurfaceBrush" Color="{StaticResource ErrorSurfaceColor}"/>
+    <SolidColorBrush x:Key="ErrorBorderBrush" Color="{StaticResource ErrorBorderColor}"/>
+    <SolidColorBrush x:Key="ErrorInkBrush" Color="{StaticResource ErrorInkColor}"/>
+
+    <SolidColorBrush x:Key="InfoSurfaceBrush" Color="{StaticResource InfoSurfaceColor}"/>
+    <SolidColorBrush x:Key="InfoBorderBrush" Color="{StaticResource InfoBorderColor}"/>
+    <SolidColorBrush x:Key="InfoInkBrush" Color="{StaticResource InfoInkColor}"/>
+</ResourceDictionary>

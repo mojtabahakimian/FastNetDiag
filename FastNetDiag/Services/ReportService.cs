@@ -10,10 +10,12 @@ public sealed class ReportService
     public string Create(DiagnosticSnapshot snapshot, bool technical, bool redact)
     {
         var builder = new StringBuilder();
-        builder.AppendLine(technical ? "گزارش فنی FastNetDiag" : "گزارش عیب‌یابی FastNetDiag");
-        builder.AppendLine($"وضعیت: {Strings.Verdict(snapshot.RootCause?.Status ?? VerdictStatus.Unknown)}");
+        builder.AppendLine(technical
+            ? Strings.T("گزارش فنی FastNetDiag", "FastNetDiag Technical Report")
+            : Strings.T("گزارش عیب‌یابی FastNetDiag", "FastNetDiag Diagnostic Report"));
+        builder.AppendLine($"{Strings.T("وضعیت", "Status")}: {Strings.Verdict(snapshot.RootCause?.Status ?? VerdictStatus.Unknown)}");
         builder.AppendLine(snapshot.RootCause?.Title);
-        builder.AppendLine($"زمان عیب‌یابی: {Strings.Number(snapshot.TotalElapsedMs)} میلی‌ثانیه");
+        builder.AppendLine($"{Strings.T("زمان عیب‌یابی", "Duration")}: {Strings.Number(snapshot.TotalElapsedMs)} {Strings.T("میلی‌ثانیه", "ms")}");
         builder.AppendLine();
         foreach (var fix in snapshot.RootCause?.Fixes ?? [])
             builder.AppendLine($"• {fix.Text}");
@@ -21,15 +23,15 @@ public sealed class ReportService
         if (!technical && redact)
             return builder.ToString();
 
-        builder.AppendLine().AppendLine($"زمان ثبت: {snapshot.Timestamp:O}");
-        builder.AppendLine($"سطح دسترسی: {Strings.Privilege(snapshot.Privilege)}");
-        builder.AppendLine($"وضعیت دیوار آتش: {snapshot.Firewall}");
-        builder.AppendLine($"تونل VPN (تخمینی): {Strings.OnOff(snapshot.Vpn.Active)}");
-        builder.AppendLine($"پراکسی دستی ویندوز: {Strings.OnOff(snapshot.Proxy.WindowsEnabled)}");
-        builder.AppendLine($"پیکربندی خودکار پراکسی: {Strings.OnOff(snapshot.Proxy.HasScript || snapshot.Proxy.AutoDetect)}");
-        builder.AppendLine($"رابط‌ها: {Strings.Number(snapshot.Adapters.Count)}");
-        builder.AppendLine($"خواندن وضعیت محلی: {Strings.Number(snapshot.Stage1ElapsedMs)} میلی‌ثانیه");
-        builder.AppendLine($"آزمون‌های موازی: {Strings.Number(snapshot.Stage2ElapsedMs)} میلی‌ثانیه");
+        builder.AppendLine().AppendLine($"{Strings.T("زمان ثبت", "Timestamp")}: {snapshot.Timestamp:O}");
+        builder.AppendLine($"{Strings.T("سطح دسترسی", "Privilege")}: {Strings.Privilege(snapshot.Privilege)}");
+        builder.AppendLine($"{Strings.T("وضعیت دیوار آتش", "Windows Firewall")}: {snapshot.Firewall}");
+        builder.AppendLine($"{Strings.T("تونل VPN (تخمینی)", "VPN tunnel (est.)")}: {Strings.OnOff(snapshot.Vpn.Active)}");
+        builder.AppendLine($"{Strings.T("پراکسی دستی ویندوز", "Windows manual proxy")}: {Strings.OnOff(snapshot.Proxy.WindowsEnabled)}");
+        builder.AppendLine($"{Strings.T("پیکربندی خودکار پراکسی", "Proxy auto-config")}: {Strings.OnOff(snapshot.Proxy.HasScript || snapshot.Proxy.AutoDetect)}");
+        builder.AppendLine($"{Strings.T("رابط‌ها", "Adapters")}: {Strings.Number(snapshot.Adapters.Count)}");
+        builder.AppendLine($"{Strings.T("خواندن وضعیت محلی", "Local inspect")}: {Strings.Number(snapshot.Stage1ElapsedMs)} {Strings.T("میلی‌ثانیه", "ms")}");
+        builder.AppendLine($"{Strings.T("آزمون‌های موازی", "Parallel probes")}: {Strings.Number(snapshot.Stage2ElapsedMs)} {Strings.T("میلی‌ثانیه", "ms")}");
 
         if (!redact)
         {
@@ -37,10 +39,10 @@ public sealed class ReportService
             {
                 builder.AppendLine($"{adapter.Name} | {adapter.Description} | {Strings.OnOff(adapter.IsUp)} | {adapter.Type}");
                 builder.AppendLine($"  IP: {string.Join(", ", adapter.Addresses.AsEnumerable())}");
-                builder.AppendLine($"  دروازه: {string.Join(", ", adapter.Gateways.AsEnumerable())}");
+                builder.AppendLine($"  {Strings.T("دروازه", "Gateway")}: {string.Join(", ", adapter.Gateways.AsEnumerable())}");
                 builder.AppendLine($"  DNS: {string.Join(", ", adapter.DnsServers.AsEnumerable())}");
             }
-            builder.AppendLine($"متغیرهای محیطی پراکسی: {string.Join(", ", snapshot.Proxy.EnvironmentSources)}");
+            builder.AppendLine($"{Strings.T("متغیرهای محیطی پراکسی", "Proxy env vars")}: {string.Join(", ", snapshot.Proxy.EnvironmentSources)}");
         }
 
         foreach (var result in snapshot.Results)
@@ -48,11 +50,11 @@ public sealed class ReportService
             builder.AppendLine().AppendLine($"{result.Category} / {result.Name}: {Strings.Status(result.Status)}");
             builder.AppendLine(result.SimpleSummary);
             if (result.LatencyMs is { } latency)
-                builder.AppendLine($"تأخیر: {Strings.Number(latency)} میلی‌ثانیه");
+                builder.AppendLine($"{Strings.T("تأخیر", "Latency")}: {Strings.Number(latency)} {Strings.T("میلی‌ثانیه", "ms")}");
             if (result.JitterMs is { } jitter)
-                builder.AppendLine($"نوسان: {Strings.Number(jitter)} میلی‌ثانیه");
+                builder.AppendLine($"{Strings.T("نوسان", "Jitter")}: {Strings.Number(jitter)} {Strings.T("میلی‌ثانیه", "ms")}");
             if (result.PacketLossPercent is { } loss)
-                builder.AppendLine($"افت بسته: {Strings.Number(loss)}٪");
+                builder.AppendLine($"{Strings.T("افت بسته", "Packet loss")}: {Strings.Number(loss)}{Strings.T("٪", "%")}");
             if (!redact)
             {
                 builder.AppendLine($"{result.StartedAt:O} / {result.CompletedAt:O}");
@@ -65,7 +67,7 @@ public sealed class ReportService
 
         if (!redact)
         {
-            builder.AppendLine().AppendLine("تنظیمات آزمون");
+            builder.AppendLine().AppendLine(Strings.T("تنظیمات آزمون", "Probe Configuration"));
             builder.AppendLine(JsonSerializer.Serialize(snapshot.Config, new JsonSerializerOptions { WriteIndented = true }));
         }
 

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Net.NetworkInformation;
 using FastNetDiag.Models;
+using FastNetDiag.Resources;
 using FastNetDiag.Services;
 
 namespace FastNetDiag.Remediation;
@@ -13,10 +14,11 @@ public sealed class AdminFixAction(string adapterId) : IRemediationAction
         var code = await AdminRelaunchService.RunFixAsync("renew", adapterId, token).ConfigureAwait(false);
         return code switch
         {
-            null => "درخواست دسترسی مدیر لغو شد.",
-            0 => "درخواست تمدید نشانی IP انجام شد.",
-            4 => "تمدید نشانی IP در مهلت تعیین‌شده پایان نیافت.",
-            _ => "تمدید نشانی IP انجام نشد. وضعیت رابط و DHCP را در تنظیمات ویندوز بررسی کنید."
+            null => Strings.T("درخواست دسترسی مدیر لغو شد.", "Administrator prompt was cancelled."),
+            0 => Strings.T("درخواست تمدید نشانی IP انجام شد.", "IP lease renewal completed."),
+            4 => Strings.T("تمدید نشانی IP در مهلت تعیین‌شده پایان نیافت.", "IP lease renewal timed out."),
+            _ => Strings.T("تمدید نشانی IP انجام نشد. وضعیت رابط و DHCP را در تنظیمات ویندوز بررسی کنید.",
+                "Could not renew IP lease. Check adapter and DHCP state in Windows settings.")
         };
     }
 

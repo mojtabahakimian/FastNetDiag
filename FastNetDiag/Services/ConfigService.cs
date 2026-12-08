@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text.Json;
 using FastNetDiag.Models;
+using FastNetDiag.Resources;
 
 namespace FastNetDiag.Services;
 
@@ -42,12 +43,16 @@ public sealed class ConfigService
             var errors = config?.Validate();
             return config is not null && errors is { Count: 0 }
                 ? new(config, null)
-                : new(new AppConfig(), "تنظیمات فایل معتبر نیست. مقادیر پیش‌فرض برای این اجرا بارگذاری شد.\n" +
+                : new(new AppConfig(), Strings.T(
+                    "تنظیمات فایل معتبر نیست. مقادیر پیش‌فرض برای این اجرا بارگذاری شد.\n",
+                    "Configuration file is invalid. Default values were loaded for this run.\n") +
                     (errors is null ? "" : string.Join('\n', errors)));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
         {
-            return new(new AppConfig(), "خواندن یا ساخت فایل تنظیمات ممکن نبود. مقادیر پیش‌فرض برای این اجرا بارگذاری شد.");
+            return new(new AppConfig(), Strings.T(
+                "خواندن یا ساخت فایل تنظیمات ممکن نبود. مقادیر پیش‌فرض برای این اجرا بارگذاری شد.",
+                "Could not read or create the settings file. Default values were loaded for this run."));
         }
     }
 

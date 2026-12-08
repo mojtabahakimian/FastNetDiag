@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net.Http;
 using System.Net.Sockets;
 using FastNetDiag.Models;
+using FastNetDiag.Resources;
 
 namespace FastNetDiag.Checks;
 
@@ -25,11 +26,11 @@ internal abstract class DiagnosticCheck(string id, string category, string name,
         }
         catch (OperationCanceledException)
         {
-            result = Result(DiagnosticStatus.Cancelled, "آزمون با پایان مهلت کل یا درخواست کاربر متوقف شد.");
+            result = Result(DiagnosticStatus.Cancelled, Strings.T("آزمون با پایان مهلت کل یا درخواست کاربر متوقف شد.", "The check was stopped by user cancellation or total timeout."));
         }
         if (result.Status == DiagnosticStatus.Cancelled && !token.IsCancellationRequested)
         {
-            result = Result(DiagnosticStatus.Error, "پاسخی در مهلت آزمون دریافت نشد.", exceptionType: nameof(TimeoutException));
+            result = Result(DiagnosticStatus.Error, Strings.T("پاسخی در مهلت آزمون دریافت نشد.", "No response received before the check timeout."), exceptionType: nameof(TimeoutException));
         }
 
         return result with { StartedAt = started, CompletedAt = DateTimeOffset.Now };
@@ -43,18 +44,18 @@ internal abstract class DiagnosticCheck(string id, string category, string name,
         }
         catch (OperationCanceledException)
         {
-            return Result(DiagnosticStatus.Cancelled, "آزمون متوقف شد.");
+            return Result(DiagnosticStatus.Cancelled, Strings.T("آزمون متوقف شد.", "Check cancelled."));
         }
         catch (HttpRequestException exception)
         {
             var summary = exception.HttpRequestError == HttpRequestError.SecureConnectionError
-                ? "برقراری اتصال امن TLS ممکن نبود."
-                : "اتصال وب برقرار نشد.";
+                ? Strings.T("برقراری اتصال امن TLS ممکن نبود.", "Could not establish a secure TLS connection.")
+                : Strings.T("اتصال وب برقرار نشد.", "Could not establish web connection.");
             return Result(DiagnosticStatus.Error, summary, exception.ToString(), exceptionType: exception.GetType().Name);
         }
         catch (Exception exception)
         {
-            return Result(DiagnosticStatus.Error, "آزمون با خطا پایان یافت.", exception.ToString(),
+            return Result(DiagnosticStatus.Error, Strings.T("آزمون با خطا پایان یافت.", "Check completed with an error."), exception.ToString(),
                 exceptionType: exception.GetType().Name);
         }
     }
