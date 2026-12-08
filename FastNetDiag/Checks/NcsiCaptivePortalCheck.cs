@@ -17,10 +17,9 @@ internal sealed class NcsiCaptivePortalCheck(AppConfig config, HttpClient client
         var details = $"{config.NcsiUrl}  HTTP {(int)response.StatusCode}";
         if (response.StatusCode != HttpStatusCode.OK)
         {
-            var redirects = response.Headers.Location is not null &&
-                response.StatusCode is HttpStatusCode.MovedPermanently or HttpStatusCode.Redirect or
-                    HttpStatusCode.SeeOther or HttpStatusCode.TemporaryRedirect or HttpStatusCode.PermanentRedirect;
-            var signIn = redirects || response.StatusCode == HttpStatusCode.NetworkAuthenticationRequired;
+            var signIn = response.StatusCode is HttpStatusCode.MovedPermanently or HttpStatusCode.Redirect or
+                HttpStatusCode.SeeOther or HttpStatusCode.TemporaryRedirect or HttpStatusCode.PermanentRedirect or
+                HttpStatusCode.NetworkAuthenticationRequired;
             return Result(DiagnosticStatus.Warning, "پاسخ آزمون ورود به شبکه غیرمنتظره بود.", details,
                 timer.Elapsed.TotalMilliseconds, actions: signIn ? ["portal"] : null);
         }

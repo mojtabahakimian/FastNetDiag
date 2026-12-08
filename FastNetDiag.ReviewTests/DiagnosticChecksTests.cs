@@ -11,6 +11,9 @@ internal static class DiagnosticChecksTests
         var config = new AppConfig { NcsiUrl = "http://127.0.0.1/check" };
         var unavailable = await CheckNcsiAsync(config, HttpStatusCode.ServiceUnavailable);
         var redirect = await CheckNcsiAsync(config, HttpStatusCode.Redirect, new Uri("/login", UriKind.Relative));
+        var redirectWithoutLocation = await CheckNcsiAsync(config, HttpStatusCode.Redirect);
+        var seeOtherWithoutLocation = await CheckNcsiAsync(config, HttpStatusCode.SeeOther);
+        var notModified = await CheckNcsiAsync(config, HttpStatusCode.NotModified);
         var auth = await CheckNcsiAsync(config, HttpStatusCode.NetworkAuthenticationRequired);
         var expected = await CheckNcsiAsync(config, HttpStatusCode.OK, body: config.ExpectedNcsiBody);
         var unexpected = await CheckNcsiAsync(config, HttpStatusCode.OK, body: "<html>Sign in</html>");
@@ -36,6 +39,17 @@ internal static class DiagnosticChecksTests
         else
         {
             Console.WriteLine("PASS NCSI: expected response, redirect, authentication, and replacement body classified.");
+        }
+
+        if (!SuggestsPortal(redirectWithoutLocation, config) || !SuggestsPortal(seeOtherWithoutLocation, config) ||
+            SuggestsPortal(notModified, config))
+        {
+            Console.Error.WriteLine("FAIL NCSI: redirects without Location or HTTP 304 were misclassified.");
+            failed++;
+        }
+        else
+        {
+            Console.WriteLine("PASS NCSI: HTTP 302 and 303 without Location suggest sign-in, while HTTP 304 does not.");
         }
 
         const int gatewayTimeoutMs = 100;
