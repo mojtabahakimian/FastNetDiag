@@ -1,10 +1,12 @@
 using System.Net.Sockets;
 using FastNetDiag.Models;
+using FastNetDiag.Resources;
 using Microsoft.Win32;
 
 namespace FastNetDiag.Checks;
 
-internal sealed class ProxyCheck(ProxyState proxy, int timeoutMs) : DiagnosticCheck("proxy", "شبکهٔ محلی", "دسترسی به پراکسی", true)
+internal sealed class ProxyCheck(ProxyState proxy, int timeoutMs)
+    : DiagnosticCheck("proxy", Strings.CategoryLocal, Strings.T("دسترسی به پراکسی", "Proxy Reachability"), true)
 {
     internal const string SettingsKey = @"Software\Microsoft\Windows\CurrentVersion\Internet Settings";
 
@@ -74,10 +76,10 @@ internal sealed class ProxyCheck(ProxyState proxy, int timeoutMs) : DiagnosticCh
         if (proxy.Endpoints.Count == 0)
         {
             if (proxy.InvalidSources.Count > 0)
-                return Result(DiagnosticStatus.Warning, "نشانی پراکسی معتبر نیست.", string.Join(", ", proxy.InvalidSources));
+                return Result(DiagnosticStatus.Warning, Strings.T("نشانی پراکسی معتبر نیست.", "Proxy address is invalid."), string.Join(", ", proxy.InvalidSources));
             return Result(DiagnosticStatus.Skipped, proxy.HasScript || proxy.AutoDetect
-                ? "تنظیم خودکار پراکسی شناسایی شد و نشانی ثابتی برای آزمون وجود ندارد."
-                : "پراکسی ثابتی تنظیم نشده است.");
+                ? Strings.T("تنظیم خودکار پراکسی شناسایی شد و نشانی ثابتی برای آزمون وجود ندارد.", "Automatic proxy configuration detected with no static endpoint to test.")
+                : Strings.T("پراکسی ثابتی تنظیم نشده است.", "No static proxy is configured."));
         }
 
         using var probeTimeout = CancellationTokenSource.CreateLinkedTokenSource(token);
@@ -88,11 +90,11 @@ internal sealed class ProxyCheck(ProxyState proxy, int timeoutMs) : DiagnosticCh
             .Concat(proxy.InvalidSources));
         var available = results.Count(result => result.Reachable);
         return available == 0
-            ? Result(DiagnosticStatus.Error, "هیچ مقصد پراکسی تنظیم‌شده‌ای پاسخ نداد.", details,
+            ? Result(DiagnosticStatus.Error, Strings.T("هیچ مقصد پراکسی تنظیم‌شده‌ای پاسخ نداد.", "No configured proxy endpoint responded."), details,
                 actions: proxy.WindowsEnabled ? ["proxy-off"] : null)
             : available < results.Length || proxy.InvalidSources.Count > 0
-                ? Result(DiagnosticStatus.Warning, "بخشی از تنظیمات یا مقصدهای پراکسی مشکل دارد.", details)
-                : Result(DiagnosticStatus.Success, "اتصال TCP به مقصدهای پراکسی برقرار شد.", details);
+                ? Result(DiagnosticStatus.Warning, Strings.T("بخشی از تنظیمات یا مقصدهای پراکسی مشکل دارد.", "Some proxy settings or endpoints have issues."), details)
+                : Result(DiagnosticStatus.Success, Strings.T("اتصال TCP به مقصدهای پراکسی برقرار شد.", "TCP connection to proxy endpoints succeeded."), details);
     }
 
     private async Task<(bool Reachable, string Detail)> TestAsync(ProxyEndpoint endpoint,

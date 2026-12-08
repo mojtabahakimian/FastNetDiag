@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using FastNetDiag.Resources;
 
 namespace FastNetDiag.Native;
 
@@ -12,14 +13,19 @@ internal static class NativeFirewall
         {
             dynamic policy = instance;
             int current = policy.CurrentProfileTypes;
-            var profiles = new (int Flag, string Name)[] { (1, "دامنه"), (2, "خصوصی"), (4, "عمومی") };
+            var profiles = new (int Flag, string Name)[]
+            {
+                (1, Strings.T("دامنه", "Domain")),
+                (2, Strings.T("خصوصی", "Private")),
+                (4, Strings.T("عمومی", "Public"))
+            };
             var labels = new List<string>();
             foreach (var profile in profiles.Where(profile => (current & profile.Flag) != 0))
             {
                 bool enabled = policy.FirewallEnabled[profile.Flag];
-                labels.Add($"{profile.Name} ({Resources.Strings.OnOff(enabled)})");
+                labels.Add($"{profile.Name} ({Strings.OnOff(enabled)})");
             }
-            return labels.Count == 0 ? "نامشخص" : string.Join("، ", labels);
+            return labels.Count == 0 ? Strings.Unknown : string.Join(Strings.T("، ", ", "), labels);
         }
         finally
         {

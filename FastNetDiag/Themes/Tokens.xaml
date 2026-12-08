@@ -1,0 +1,52 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+    <!-- Typography -->
+    <FontFamily x:Key="UiFontFamily">Segoe UI Variable Text, Segoe UI, Tahoma</FontFamily>
+    <FontFamily x:Key="DisplayFontFamily">Segoe UI Variable Display, Segoe UI, Tahoma</FontFamily>
+    <FontFamily x:Key="MonoFontFamily">Cascadia Mono, Consolas, Courier New</FontFamily>
+
+    <sys:Double x:Key="TypeDisplaySize">24</sys:Double>
+    <sys:Double x:Key="TypeTitleSize">18</sys:Double>
+    <sys:Double x:Key="TypeSubtitleSize">15</sys:Double>
+    <sys:Double x:Key="TypeBodySize">14</sys:Double>
+    <sys:Double x:Key="TypeCaptionSize">12</sys:Double>
+
+    <!-- 8px Grid Spacing & Corner Radii -->
+    <CornerRadius x:Key="RadiusControl">8</CornerRadius>
+    <CornerRadius x:Key="RadiusSubSurface">12</CornerRadius>
+    <CornerRadius x:Key="RadiusSurface">16</CornerRadius>
+
+    <Thickness x:Key="Space4">4</Thickness>
+    <Thickness x:Key="Space8">8</Thickness>
+    <Thickness x:Key="Space16">16</Thickness>
+    <Thickness x:Key="Space24">24</Thickness>
+    <Thickness x:Key="CardPadding">24</Thickness>
+    <Thickness x:Key="CompactCardPadding">16</Thickness>
+
+    <!-- Controlled Elevation Shadows -->
+    <DropShadowEffect x:Key="ElevationSubtle" BlurRadius="14" ShadowDepth="2" Direction="270" Opacity="0.06" Color="#26383B"/>
+    <DropShadowEffect x:Key="ElevationFlyout" BlurRadius="18" ShadowDepth="4" Direction="270" Opacity="0.14" Color="#161D1E"/>
+
+    <!-- Consistent Stroke Fluent-Style Vector Icons (16x16 viewbox) -->
+    <StreamGeometry x:Key="IconBrandNetwork">M3,4.5 A1.5,1.5 0 1 1 6,4.5 A1.5,1.5 0 1 1 3,4.5 M10,11.5 A1.5,1.5 0 1 1 13,11.5 A1.5,1.5 0 1 1 10,11.5 M10,4.5 A1.5,1.5 0 1 1 13,4.5 A1.5,1.5 0 1 1 10,4.5 M6,4.5 L10,4.5 M4.5,6 L4.5,11.5 L10,11.5</StreamGeometry>
+    <StreamGeometry x:Key="IconOverview">M2.5,3.5 H13.5 V12.5 H2.5 Z M2.5,6.5 H13.5 M7.5,6.5 V12.5</StreamGeometry>
+    <StreamGeometry x:Key="IconDiagnostics">M2,8 H4.5 L6.5,4 L9.5,12 L11.5,8 H14</StreamGeometry>
+    <StreamGeometry x:Key="IconSettings">M8,5.5 A2.5,2.5 0 1 1 8,10.5 A2.5,2.5 0 1 1 8,5.5 M8,2 V3.5 M8,12.5 V14 M2,8 H3.5 M12.5,8 H14 M3.8,3.8 L4.9,4.9 M11.1,11.1 L12.2,12.2 M12.2,3.8 L11.1,4.9 M4.9,11.1 L3.8,12.2</StreamGeometry>
+    <StreamGeometry x:Key="IconPlay">M5,3.5 L12.5,8 L5,12.5 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconStop">M4.5,4.5 H11.5 V11.5 H4.5 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconShield">M8,2.2 L13,4.2 V7.8 C13,10.8 10.9,13.1 8,13.8 C5.1,13.1 3,10.8 3,7.8 V4.2 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconMoon">M11.8,10.4 A4.8,4.8 0 0 1 5.6,4.2 A4.8,4.8 0 1 0 11.8,10.4 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconSun">M8,5.2 A2.8,2.8 0 1 1 8,10.8 A2.8,2.8 0 1 1 8,5.2 M8,1.8 V3.2 M8,12.8 V14.2 M1.8,8 H3.2 M12.8,8 H14.2 M3.6,3.6 L4.6,4.6 M11.4,11.4 L12.4,12.4 M12.4,3.6 L11.4,4.6 M4.6,11.4 L3.6,12.4</StreamGeometry>
+    <StreamGeometry x:Key="IconCopy">M5.5,5.5 H13 V13.5 H5.5 Z M3,10.5 V3 H10.5</StreamGeometry>
+    <StreamGeometry x:Key="IconSave">M3,2.5 H11 L13.5,5 V13.5 H3 Z M5.5,2.5 V6 H10 V2.5 M5.5,13.5 V9 H11 V13.5</StreamGeometry>
+    <StreamGeometry x:Key="IconSearch">M7,3 A4,4 0 1 1 7,11 A4,4 0 1 1 7,3 M10.2,10.2 L13.5,13.5</StreamGeometry>
+    <StreamGeometry x:Key="IconCheck">M3.5,8.2 L6.6,11.3 L12.6,4.7</StreamGeometry>
+    <StreamGeometry x:Key="IconWarning">M8,2.5 L14,13 H2 Z M8,6.5 V9.5 M8,11.2 V11.6</StreamGeometry>
+    <StreamGeometry x:Key="IconError">M8,2.2 A5.8,5.8 0 1 1 8,13.8 A5.8,5.8 0 1 1 8,2.2 M5.8,5.8 L10.2,10.2 M10.2,5.8 L5.8,10.2</StreamGeometry>
+    <StreamGeometry x:Key="IconInfo">M8,2.2 A5.8,5.8 0 1 1 8,13.8 A5.8,5.8 0 1 1 8,2.2 M8,7 V11 M8,4.8 V5.2</StreamGeometry>
+    <StreamGeometry x:Key="IconChevronRight">M6,3.8 L10.2,8 L6,12.2</StreamGeometry>
+    <StreamGeometry x:Key="IconDismiss">M4.5,4.5 L11.5,11.5 M11.5,4.5 L4.5,11.5</StreamGeometry>
+    <StreamGeometry x:Key="IconDirection">M2.5,5 H13.5 M11,2.5 L13.5,5 L11,7.5 M13.5,11 H2.5 M5,8.5 L2.5,11 L5,13.5</StreamGeometry>
+    <StreamGeometry x:Key="IconLanguage">M8,2 A6,6 0 1 1 8,14 A6,6 0 1 1 8,2 M2,8 H14 M8,2 C6,4.5 6,11.5 8,14 C10,11.5 10,4.5 8,2</StreamGeometry>
+</ResourceDictionary>

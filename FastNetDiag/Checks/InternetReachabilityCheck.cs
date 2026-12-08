@@ -2,11 +2,12 @@ using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using FastNetDiag.Models;
+using FastNetDiag.Resources;
 
 namespace FastNetDiag.Checks;
 
 internal sealed class InternetReachabilityCheck(string[] addresses, int timeoutMs)
-    : DiagnosticCheck("internet", "اینترنت", "دسترسی با IP", true)
+    : DiagnosticCheck("internet", Strings.CategoryInternet, Strings.T("دسترسی با IP", "IP Reachability"), true)
 {
     protected override async Task<DiagnosticResult> ProbeAsync(CancellationToken token)
     {
@@ -15,11 +16,11 @@ internal sealed class InternetReachabilityCheck(string[] addresses, int timeoutM
         var available = results.Where(result => result.Latency.HasValue).ToArray();
         var details = string.Join(Environment.NewLine, results.Select(result => result.Details));
         if (available.Length == 0)
-            return Result(DiagnosticStatus.Error, "هیچ مقصد آزمون اینترنت پاسخ نداد.", details);
+            return Result(DiagnosticStatus.Error, Strings.T("هیچ مقصد آزمون اینترنت پاسخ نداد.", "No internet test endpoint responded."), details);
 
         var latency = available.Min(result => result.Latency!.Value);
         return Result(latency >= 300 ? DiagnosticStatus.Warning : DiagnosticStatus.Success,
-            "دسترسی به دست‌کم یک مقصد اینترنتی برقرار است.", details, latency);
+            Strings.T("دسترسی به دست‌کم یک مقصد اینترنتی برقرار است.", "At least one internet endpoint is reachable."), details, latency);
     }
 
     private async Task<(double? Latency, string Details)> ProbeAddressAsync(string address, CancellationToken token)

@@ -2,52 +2,357 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:views="clr-namespace:FastNetDiag.Views"
-        Title="FastNetDiag | عیب‌یابی شبکه" xml:lang="fa-IR" FlowDirection="RightToLeft"
-        FontFamily="Tahoma" FontSize="14" Foreground="{StaticResource InkBrush}"
-        Background="{StaticResource CanvasBrush}" Width="840" Height="700" MinWidth="420" MinHeight="360"
-        WindowStartupLocation="CenterScreen" UseLayoutRounding="True">
+        xmlns:infra="clr-namespace:FastNetDiag.Infrastructure"
+        infra:Localize.IsEnglish="{Binding IsEnglish}"
+        infra:Localize.IsRtl="{Binding IsRightToLeft}"
+        Title="{Binding Ui.WindowTitle}"
+        xml:lang="fa-IR"
+        FlowDirection="LeftToRight"
+        FontFamily="{StaticResource UiFontFamily}"
+        FontSize="{StaticResource TypeBodySize}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
+        Background="{DynamicResource BgCanvasBrush}"
+        Width="1440" Height="900"
+        MinWidth="820" MinHeight="560"
+        WindowStartupLocation="CenterScreen"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True">
     <Window.InputBindings>
         <KeyBinding Key="F5" Command="{Binding RunCommand}"/>
         <KeyBinding Key="Escape" Command="{Binding CancelCommand}"/>
     </Window.InputBindings>
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
-        <Border Padding="18,14,18,6" Background="White" BorderBrush="#D1DCDA" BorderThickness="0,0,0,1">
-            <StackPanel>
-                <WrapPanel Margin="0,0,0,8">
-                    <TextBlock Text="FastNetDiag" FlowDirection="LeftToRight" FontFamily="Segoe UI"
-                               FontSize="24" FontWeight="SemiBold" Margin="0,0,15,0"/>
-                    <TextBlock Text="{Binding PrivilegeLabel}" Foreground="{StaticResource QuietBrush}"
-                               VerticalAlignment="Center" Margin="0,0,12,0"/>
-                    <TextBlock Text="{Binding Elapsed}" Foreground="{StaticResource QuietBrush}"
-                               AutomationProperties.Name="زمان سپری‌شده" VerticalAlignment="Center"/>
-                </WrapPanel>
-                <WrapPanel>
-                    <Button Content="اجرای عیب‌یابی" Command="{Binding RunCommand}" Style="{StaticResource PrimaryButton}"
-                            AutomationProperties.AcceleratorKey="F5" ToolTip="اجرای دوباره با F5"/>
-                    <Button Content="لغو" Command="{Binding CancelCommand}" AutomationProperties.AcceleratorKey="Escape"/>
-                    <Button Command="{Binding RestartCommand}" AutomationProperties.Name="اجرای دوباره با دسترسی مدیر">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="🛡" FontFamily="Segoe UI Symbol" Margin="0,0,6,0"/>
-                            <TextBlock Text="اجرای دوباره با دسترسی مدیر"/>
+    <Grid FlowDirection="{Binding CurrentFlowDirection}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="228"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Compact Left Navigation Rail (BgChrome / Mist Grey) -->
+        <Border Grid.Column="0"
+                Background="{DynamicResource BgChromeBrush}"
+                BorderBrush="{DynamicResource BorderSubtleBrush}"
+                BorderThickness="0,0,1,0"
+                Padding="16,20,16,16">
+            <DockPanel LastChildFill="True">
+                <!-- Brand & Privilege Header -->
+                <StackPanel DockPanel.Dock="Top" Margin="4,0,4,24">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Width="32" Height="32" CornerRadius="8"
+                                Background="{DynamicResource AccentTintBrush}"
+                                BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1"
+                                Margin="0,0,10,0">
+                            <Path Data="{StaticResource IconBrandNetwork}"
+                                  Stroke="{DynamicResource AccentPrimaryBrush}"
+                                  StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                  Width="16" Height="16" Stretch="Uniform"/>
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="FastNetDiag" FontFamily="{StaticResource DisplayFontFamily}"
+                                       FlowDirection="LeftToRight" HorizontalAlignment="Left"
+                                       FontSize="16" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            <TextBlock Text="{Binding PrivilegeLabel}"
+                                       FontSize="12" Foreground="{DynamicResource TextMutedBrush}"/>
                         </StackPanel>
-                    </Button>
-                </WrapPanel>
-            </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Bottom Utility Dock (Theme Toggle & Shortcut Guide) -->
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,16,0,0">
+                    <Border Height="1" Background="{DynamicResource BorderSubtleBrush}" Margin="4,0,4,12"/>
+                    <Button Command="{Binding ToggleThemeCommand}"
+                            Style="{StaticResource SubtleButton}"
+                            HorizontalContentAlignment="Left"
+                            Padding="10,8"
+                            AutomationProperties.Name="{Binding ThemeLabel}">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Width="15" Height="15" Stretch="Uniform" Margin="0,0,10,0"
+                                  Stroke="{DynamicResource TextSecondaryBrush}" StrokeThickness="1.5"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round">
+                                <Path.Style>
+                                    <Style TargetType="Path">
+                                        <Setter Property="Data" Value="{StaticResource IconMoon}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsDarkTheme}" Value="True">
+                                                <Setter Property="Data" Value="{StaticResource IconSun}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Path.Style>
+                            </Path>
+                                <TextBlock Text="{Binding ThemeLabel}" FontSize="13"
+                                           FlowDirection="{Binding Ui.TextFlowDirection}"
+                                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Command="{Binding ToggleDirectionCommand}"
+                                Style="{StaticResource SubtleButton}"
+                                HorizontalContentAlignment="Left"
+                                Padding="10,8"
+                                AutomationProperties.Name="{Binding DirectionLabel}">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource IconDirection}" Width="15" Height="15" Stretch="Uniform"
+                                      Margin="0,0,10,0"
+                                      Stroke="{DynamicResource TextSecondaryBrush}" StrokeThickness="1.5"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                <TextBlock Text="{Binding DirectionLabel}" FontSize="13"
+                                           FlowDirection="{Binding Ui.TextFlowDirection}"
+                                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Command="{Binding ToggleLanguageCommand}"
+                                Style="{StaticResource SubtleButton}"
+                                HorizontalContentAlignment="Left"
+                                Padding="10,8"
+                                AutomationProperties.Name="{Binding LanguageLabel}">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource IconLanguage}" Width="15" Height="15" Stretch="Uniform"
+                                      Margin="0,0,10,0"
+                                      Stroke="{DynamicResource TextSecondaryBrush}" StrokeThickness="1.5"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                <TextBlock Text="{Binding LanguageLabel}" FontSize="13"
+                                           Foreground="{DynamicResource TextPrimaryBrush}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                            <Setter Property="FlowDirection" Value="LeftToRight"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsEnglish}" Value="True">
+                                                    <Setter Property="FlowDirection" Value="RightToLeft"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                        </Button>
+                        <TextBlock Text="{Binding Ui.ShortcutHint}"
+                                   FontSize="12"
+                                   FlowDirection="{Binding Ui.TextFlowDirection}"
+                                   HorizontalAlignment="Left"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   Margin="10,8,10,0"/>
+                </StackPanel>
+
+                <!-- Navigation Items -->
+                <StackPanel AutomationProperties.Name="{Binding Ui.NavGroupName}">
+                    <RadioButton Style="{StaticResource NavRailItem}" GroupName="MainNav"
+                                 IsChecked="{Binding IsTabOverview}"
+                                 AutomationProperties.Name="{Binding Ui.NavOverview}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="{StaticResource IconOverview}" Width="15" Height="15" Stretch="Uniform"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                  StrokeThickness="1.5" StrokeLineJoin="Round" Margin="0,0,10,0"/>
+                            <TextBlock Text="{Binding Ui.NavOverview}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource NavRailItem}" GroupName="MainNav"
+                                 IsChecked="{Binding IsTabTechnical}"
+                                 AutomationProperties.Name="{Binding Ui.NavTechnical}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="{StaticResource IconDiagnostics}" Width="15" Height="15" Stretch="Uniform"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                  StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                  StrokeLineJoin="Round" Margin="0,0,10,0"/>
+                            <TextBlock Text="{Binding Ui.NavTechnical}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource NavRailItem}" GroupName="MainNav"
+                                 IsChecked="{Binding IsTabSettings}"
+                                 AutomationProperties.Name="{Binding Ui.NavSettings}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="{StaticResource IconSettings}" Width="15" Height="15" Stretch="Uniform"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                  StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Margin="0,0,10,0"/>
+                            <TextBlock Text="{Binding Ui.NavSettings}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
+                        </StackPanel>
+                    </RadioButton>
+                </StackPanel>
+            </DockPanel>
         </Border>
-        <TabControl Grid.Row="1" Margin="14,12,14,12" SelectedIndex="{Binding SelectedTab}" Background="White"
-                    BorderBrush="#CFDAD8">
-            <TabItem Header="نمای ساده"><views:SimpleModeView/></TabItem>
-            <TabItem Header="نمای فنی"><views:TechnicalModeView/></TabItem>
-            <TabItem Header="تنظیمات"><views:SettingsView DataContext="{Binding Settings}"/></TabItem>
-        </TabControl>
-        <StackPanel Grid.Row="2" Margin="18,0,18,8">
-            <TextBlock Text="{Binding NetworkNotice}" Style="{StaticResource OptionalMessage}"/>
-            <TextBlock Text="{Binding Message}" Style="{StaticResource OptionalMessage}"/>
-        </StackPanel>
+
+        <!-- Right Workspace Column (Top Command Area + Main Content) -->
+        <Grid Grid.Column="1" Background="{DynamicResource BgCanvasBrush}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Calm Top Command Area -->
+            <Border Grid.Row="0"
+                    Background="{DynamicResource BgCanvasBrush}"
+                    BorderBrush="{DynamicResource BorderSubtleBrush}"
+                    BorderThickness="0,0,0,1"
+                    Padding="24,16">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                        <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding ActivePageTitle}"
+                                       FontFamily="{StaticResource DisplayFontFamily}"
+                                       FontSize="20" FontWeight="SemiBold"
+                                       Margin="0,0,12,0"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            <Border Padding="8,3" CornerRadius="6"
+                                    Background="{DynamicResource BgChromeBrush}"
+                                    BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1"
+                                    VerticalAlignment="Center">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Elapsed}" Value="">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <TextBlock Text="{Binding Elapsed}" FontSize="12"
+                                           FlowDirection="{Binding Ui.TextFlowDirection}"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           AutomationProperties.Name="{Binding Ui.ElapsedName}"/>
+                            </Border>
+                        </WrapPanel>
+                        <TextBlock Text="{Binding ActivePageSubtitle}"
+                                   Style="{StaticResource PersianProse}"
+                                   FontSize="13" Margin="0,4,0,0"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    </StackPanel>
+
+                    <WrapPanel Grid.Column="1" VerticalAlignment="Center" Orientation="Horizontal">
+                        <Button Command="{Binding RunCommand}" Style="{StaticResource PrimaryButton}"
+                                Margin="0,0,8,0"
+                                AutomationProperties.AcceleratorKey="F5"
+                                AutomationProperties.Name="{Binding Ui.RunButton}"
+                                ToolTip="{Binding Ui.RunTooltip}">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource IconPlay}" Width="12" Height="12" Stretch="Uniform"
+                                      Fill="{DynamicResource AccentTextBrush}" Margin="0,0,8,0"/>
+                                <TextBlock Text="{Binding Ui.RunButton}" Foreground="{DynamicResource AccentTextBrush}"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Command="{Binding CancelCommand}" Margin="0,0,8,0"
+                                AutomationProperties.AcceleratorKey="Escape"
+                                AutomationProperties.Name="{Binding Ui.CancelButton}"
+                                ToolTip="{Binding Ui.CancelTooltip}">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource IconStop}" Width="12" Height="12" Stretch="Uniform"
+                                      Fill="{DynamicResource TextPrimaryBrush}" Margin="0,0,8,0"/>
+                                <TextBlock Text="{Binding Ui.CancelButton}"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Command="{Binding RestartCommand}"
+                                AutomationProperties.Name="{Binding Ui.AdminName}"
+                                ToolTip="{Binding Ui.AdminTooltip}">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource IconShield}" Width="14" Height="14" Stretch="Uniform"
+                                      Stroke="{DynamicResource TextPrimaryBrush}" StrokeThickness="1.5"
+                                      StrokeLineJoin="Round" Margin="0,0,8,0"/>
+                                <TextBlock Text="{Binding Ui.AdminButton}"/>
+                            </StackPanel>
+                        </Button>
+                    </WrapPanel>
+                </Grid>
+            </Border>
+
+            <!-- Slim Scanning Progress Indicator -->
+            <ProgressBar Grid.Row="1" Style="{StaticResource SlimProgressBar}"
+                         IsIndeterminate="True"
+                         Visibility="{Binding IsScanning, Converter={StaticResource ShowWhenTrue}}"/>
+
+            <!-- Workspace Content & Notifications -->
+            <Grid Grid.Row="2" Margin="24,20,24,24">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- Dismissible InfoBar Notifications -->
+                <StackPanel Grid.Row="0">
+                    <Border CornerRadius="{StaticResource RadiusSubSurface}"
+                            Background="{DynamicResource WarningSurfaceBrush}"
+                            BorderBrush="{DynamicResource WarningBorderBrush}" BorderThickness="1"
+                            Padding="14,10" Margin="0,0,0,12">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding NetworkNotice}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Path Grid.Column="0" Data="{StaticResource IconWarning}" Width="16" Height="16"
+                                  Stretch="Uniform" Stroke="{DynamicResource WarningInkBrush}" StrokeThickness="1.6"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="1" Text="{Binding NetworkNotice}"
+                                       Style="{StaticResource PersianProse}"
+                                       Foreground="{DynamicResource WarningInkBrush}"
+                                       AutomationProperties.LiveSetting="Polite" VerticalAlignment="Center"/>
+                            <Button Grid.Column="2" Command="{Binding DismissNoticeCommand}"
+                                    Style="{StaticResource SubtleButton}" MinHeight="28" Padding="6"
+                                    Margin="8,0,0,0" AutomationProperties.Name="{Binding Ui.DismissNoticeName}">
+                                <Path Data="{StaticResource IconDismiss}" Width="11" Height="11" Stretch="Uniform"
+                                      Stroke="{DynamicResource WarningInkBrush}" StrokeThickness="1.6"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                            </Button>
+                        </Grid>
+                    </Border>
+
+                    <Border CornerRadius="{StaticResource RadiusSubSurface}"
+                            Background="{DynamicResource InfoSurfaceBrush}"
+                            BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1"
+                            Padding="14,10" Margin="0,0,0,12">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Message}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Path Grid.Column="0" Data="{StaticResource IconInfo}" Width="16" Height="16"
+                                  Stretch="Uniform" Stroke="{DynamicResource InfoInkBrush}" StrokeThickness="1.6"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="1" Text="{Binding Message}"
+                                       Style="{StaticResource PersianProse}"
+                                       Foreground="{DynamicResource InfoInkBrush}"
+                                       AutomationProperties.LiveSetting="Polite" VerticalAlignment="Center"/>
+                            <Button Grid.Column="2" Command="{Binding DismissMessageCommand}"
+                                    Style="{StaticResource SubtleButton}" MinHeight="28" Padding="6"
+                                    Margin="8,0,0,0" AutomationProperties.Name="{Binding Ui.DismissMessageName}">
+                                <Path Data="{StaticResource IconDismiss}" Width="11" Height="11" Stretch="Uniform"
+                                      Stroke="{DynamicResource InfoInkBrush}" StrokeThickness="1.6"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                            </Button>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+
+                <!-- Active Page Host -->
+                <Grid Grid.Row="1">
+                    <views:SimpleModeView Visibility="{Binding IsTabOverview, Converter={StaticResource ShowWhenTrue}}"/>
+                    <views:TechnicalModeView Visibility="{Binding IsTabTechnical, Converter={StaticResource ShowWhenTrue}}"/>
+                    <views:SettingsView DataContext="{Binding Settings}"
+                                        Visibility="{Binding DataContext.IsTabSettings, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource ShowWhenTrue}}"/>
+                </Grid>
+            </Grid>
+        </Grid>
     </Grid>
 </Window>
