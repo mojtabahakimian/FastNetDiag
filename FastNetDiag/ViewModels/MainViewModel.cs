@@ -46,7 +46,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         Privilege = PrivilegeService.GetCurrent();
         Settings = new(config, _lifetime.Token);
         RunCommand = new(RunAsync, ReportUnexpected, () => _ready && !_busy);
-        CancelCommand = new(() => _scan?.Cancel(), () => _scan is { IsCancellationRequested: false });
+        CancelCommand = new(CancelScan, () => _scan is { IsCancellationRequested: false });
         RestartCommand = new(RestartAsync, ReportUnexpected, () => _ready && !_busy && Privilege == PrivilegeState.Standard);
         CopySimpleCommand = new(() => Copy(false), () => _snapshot is not null);
         CopyTechnicalCommand = new(() => Copy(true), () => _snapshot is not null);
@@ -116,6 +116,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
         catch (OperationCanceledException) { Message = "بارگذاری تنظیمات متوقف شد."; }
         catch (Exception exception) { ReportUnexpected(exception); }
+    }
+
+    private void CancelScan()
+    {
+        _scan?.Cancel();
+        CancelCommand.Refresh();
     }
 
     private Task RunAsync()

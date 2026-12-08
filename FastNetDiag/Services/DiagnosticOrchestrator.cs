@@ -43,7 +43,7 @@ public sealed class DiagnosticOrchestrator(IAdapterInventory inventory, HttpClie
             new HttpReachabilityCheck("http", "دسترسی وب عمومی", config.HttpUrl, clients.System).RunAsync(timeout, budget.Token),
             new NcsiCaptivePortalCheck(config, clients.Direct).RunAsync(timeout, budget.Token),
             new HttpReachabilityCheck("internal", "دسترسی وب داخلی", config.InternalApiUrl, clients.System).RunAsync(timeout, budget.Token),
-            new ProxyCheck(proxy).RunAsync(timeout, budget.Token)
+            new ProxyCheck(proxy, timeout).RunAsync(timeout, budget.Token)
         };
         tasks.AddRange(config.TcpPorts.Distinct().Select(port =>
             new TargetPortCheck(config.TargetHost, port).RunAsync(timeout, budget.Token)));

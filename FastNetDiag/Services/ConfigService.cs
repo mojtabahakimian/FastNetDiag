@@ -9,10 +9,22 @@ public sealed record ConfigLoadResult(AppConfig Config, string? Notice);
 public sealed class ConfigService
 {
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true, PropertyNameCaseInsensitive = true };
-    private readonly string _portable = Path.Combine(AppContext.BaseDirectory, "appsettings.json");
-    private readonly string _fallback = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "FastNetDiag", "appsettings.json");
+    private readonly string _portable;
+    private readonly string _fallback;
     private string? _activePath;
+
+    public ConfigService()
+        : this(Path.Combine(AppContext.BaseDirectory, "appsettings.json"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                "FastNetDiag", "appsettings.json"))
+    {
+    }
+
+    internal ConfigService(string portable, string fallback)
+    {
+        _portable = portable;
+        _fallback = fallback;
+    }
 
     public async Task<ConfigLoadResult> LoadAsync(CancellationToken token)
     {

@@ -12,10 +12,12 @@ internal sealed class GatewayPingCheck(IPAddress? gateway, int budgetMs)
         if (gateway is null)
             return Result(DiagnosticStatus.Skipped, "دروازه‌ای برای آزمون پیدا نشد.");
 
-        var spacingMs = Math.Min(50, budgetMs / 10);
-        var sampleTimeout = TimeSpan.FromMilliseconds(budgetMs * 3 / 5);
+        var spacingMs = Math.Min(35, budgetMs / 14);
+        var sampleTimeout = TimeSpan.FromMilliseconds(Math.Max(20, budgetMs / 2));
+        using var sampleBudget = CancellationTokenSource.CreateLinkedTokenSource(token);
+        sampleBudget.CancelAfter(Math.Max(25, budgetMs * 4 / 5));
         var samples = await Task.WhenAll(Enumerable.Range(0, 4)
-                .Select(index => SampleAsync(gateway, index * spacingMs, sampleTimeout, token)))
+                .Select(index => SampleAsync(gateway, index * spacingMs, sampleTimeout, sampleBudget.Token, token)))
             .ConfigureAwait(false);
         var received = samples.Where(value => value.HasValue).Select(value => (double)value!.Value).ToArray();
         var loss = 100 - received.Length * 25;
@@ -31,17 +33,23 @@ internal sealed class GatewayPingCheck(IPAddress? gateway, int budgetMs)
             gateway.ToString(), latency, jitter, loss);
     }
 
-    private static async Task<long?> SampleAsync(IPAddress gateway, int delayMs, TimeSpan timeout, CancellationToken token)
+    private static async Task<long?> SampleAsync(IPAddress gateway, int delayMs, TimeSpan timeout,
+        CancellationToken sampleToken, CancellationToken outerToken)
     {
-        await Task.Delay(delayMs, token).ConfigureAwait(false);
-        using var ping = new Ping();
         try
         {
-            var reply = await ping.SendPingAsync(gateway, timeout, cancellationToken: token)
+            await Task.Delay(delayMs, sampleToken).ConfigureAwait(false);
+            using var ping = new Ping();
+            var reply = await ping.SendPingAsync(gateway, timeout, cancellationToken: sampleToken)
+                .WaitAsync(sampleToken)
                 .ConfigureAwait(false);
             return reply.Status == IPStatus.Success ? reply.RoundtripTime : null;
         }
         catch (PingException)
+        {
+            return null;
+        }
+        catch (OperationCanceledException) when (!outerToken.IsCancellationRequested)
         {
             return null;
         }

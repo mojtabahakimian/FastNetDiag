@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
 using FastNetDiag.Analysis;
 using FastNetDiag.Checks;
 using FastNetDiag.Models;
@@ -66,7 +68,92 @@ internal static class DiagnosticChecksTests
             Console.WriteLine($"PASS gateway: healthy loopback produced four replies at {gatewayTimeoutMs} ms.");
         }
 
+        var timedOutGateway = new DiagnosticResult("gateway", "شبکهٔ محلی", "پاسخ دروازه",
+            DiagnosticStatus.Error, "پاسخی در مهلت آزمون دریافت نشد.", ExceptionType: nameof(TimeoutException));
+        var gatewayTimeoutVerdict = AnalyzeSnapshot(config, ProxyState.Empty, [
+            new("adapters", "", "", DiagnosticStatus.Success, ""),
+            timedOutGateway
+        ], physicalAdapter: true);
+        if (gatewayTimeoutVerdict.Status != VerdictStatus.Critical ||
+            !gatewayTimeoutVerdict.Fixes.Any(fix => fix.ActionId == "network"))
+        {
+            Console.Error.WriteLine("FAIL root cause: gateway timeout without PacketLossPercent did not report unreachable gateway.");
+            failed++;
+        }
+        else
+        {
+            Console.WriteLine("PASS root cause: gateway timeout without PacketLossPercent still diagnoses unreachable gateway.");
+        }
+
+        using var liveProxy = new TcpListener(IPAddress.Loopback, 0);
+        liveProxy.Start();
+        var livePort = ((IPEndPoint)liveProxy.LocalEndpoint).Port;
+        using var deadProxy = new TcpListener(IPAddress.Loopback, 0);
+        deadProxy.Start();
+        var deadPort = ((IPEndPoint)deadProxy.LocalEndpoint).Port;
+        deadProxy.Stop();
+
+        var partialProxyState = new ProxyState(true, false, false,
+            [new("WinINET (http)", "127.0.0.1", livePort), new("WinINET (https)", "127.0.0.1", deadPort)], [], []);
+        var partialProxyResult = await new ProxyCheck(partialProxyState, 1000).RunAsync(1000, CancellationToken.None);
+        var partialProxyVerdict = AnalyzeSnapshot(config, partialProxyState, [
+            new("adapters", "", "", DiagnosticStatus.Success, ""),
+            new("gateway", "", "", DiagnosticStatus.Success, ""),
+            new("internet", "", "", DiagnosticStatus.Error, ""),
+            new("http", "", "", DiagnosticStatus.Error, ""),
+            new("ncsi", "", "", DiagnosticStatus.Error, ""),
+            partialProxyResult
+        ], physicalAdapter: true);
+        if (partialProxyResult.Status != DiagnosticStatus.Warning ||
+            !partialProxyVerdict.Fixes.Any(fix => fix.ActionId == "proxy-off"))
+        {
+            Console.Error.WriteLine("FAIL proxy: partial proxy failure was not diagnosed as a proxy issue.");
+            failed++;
+        }
+        else
+        {
+            Console.WriteLine("PASS proxy: partial proxy failure is classified and offers disabling manual proxy.");
+        }
+
+        var envOnlyProxyState = new ProxyState(false, false, false,
+            [new("HTTP_PROXY", "127.0.0.1", deadPort)], [], ["HTTP_PROXY"]);
+        var envOnlyProxyResult = await new ProxyCheck(envOnlyProxyState, 1000).RunAsync(1000, CancellationToken.None);
+        if (envOnlyProxyResult.Status != DiagnosticStatus.Error ||
+            envOnlyProxyResult.RecommendedActionIds?.Contains("proxy-off") == true)
+        {
+            Console.Error.WriteLine("FAIL proxy: failed environment proxy unexpectedly recommended WinINET proxy-off.");
+            failed++;
+        }
+        else
+        {
+            Console.WriteLine("PASS proxy: failed environment proxy does not recommend disabling WinINET.");
+        }
+
+        if ((config with { HttpUrl = "http://example.com:0" }).Validate().Count == 0 ||
+            (config with { NcsiUrl = "http://example.com:0" }).Validate().Count == 0 ||
+            (config with { InternalApiUrl = "http://example.com:0" }).Validate().Count == 0)
+        {
+            Console.Error.WriteLine("FAIL config: port 0 URL was accepted by validation.");
+            failed++;
+        }
+        else
+        {
+            Console.WriteLine("PASS config: port 0 URL is rejected by validation.");
+        }
+
         return failed;
+    }
+
+    private static RootCauseResult AnalyzeSnapshot(AppConfig config, ProxyState proxy,
+        IReadOnlyList<DiagnosticResult> results, bool physicalAdapter = false)
+    {
+        AdapterSummary[] adapters = physicalAdapter
+            ? [new("eth0", "Ethernet", "Ethernet", NetworkInterfaceType.Ethernet, true, false,
+                [IPAddress.Parse("192.168.1.50")], [IPAddress.Parse("192.168.1.1")], [IPAddress.Parse("192.168.1.1")])]
+            : [];
+        var snapshot = new DiagnosticSnapshot(DateTimeOffset.Now, 0, 0, 0, config, PrivilegeState.Standard,
+            adapters, proxy, new VpnState(false, false), "", results, null);
+        return new RootCauseAnalyzer().Analyze(snapshot);
     }
 
     private static async Task<DiagnosticResult> CheckNcsiAsync(AppConfig config, HttpStatusCode status,

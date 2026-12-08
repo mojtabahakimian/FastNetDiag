@@ -9,6 +9,8 @@ public sealed class RootCauseAnalyzer
         DiagnosticResult? Probe(string id) => snapshot.Results.FirstOrDefault(result => result.Id == id);
         bool Failed(string id) => Probe(id)?.Status == DiagnosticStatus.Error;
         bool Responded(string id) => Probe(id)?.Status is DiagnosticStatus.Success or DiagnosticStatus.Warning;
+        bool ProxyProblem() => Probe("proxy")?.Status is DiagnosticStatus.Error or DiagnosticStatus.Warning ||
+            snapshot.Proxy.InvalidSources.Count > 0;
 
         var adapter = snapshot.PrimaryPhysicalAdapter;
         var anyPhysical = snapshot.Adapters.Any(a => a.IsUp && !a.IsTunnel);
@@ -28,13 +30,13 @@ public sealed class RootCauseAnalyzer
                 new("وای‌فای را قطع و دوباره وصل کنید.", "network"),
                 new("اجارهٔ نشانی IP را تمدید کنید.", "renew"), new("با نقطهٔ اتصال گوشی امتحان کنید."));
 
-        if (Probe("gateway") is { Status: DiagnosticStatus.Error, PacketLossPercent: 100 } && !alternativeRoute)
+        if (Probe("gateway") is { Status: DiagnosticStatus.Error, PacketLossPercent: null or 100 } && !alternativeRoute)
             return Critical("دروازه به پینگ پاسخ نمی‌دهد. روتر یا نقطهٔ دسترسی را بررسی کنید.",
                 new("وای‌فای را قطع و دوباره وصل کنید.", "network"),
                 new("به نقطهٔ دسترسی نزدیک‌تر شوید."), new("با نقطهٔ اتصال گوشی امتحان کنید."));
 
         if (Failed("internet") && Responded("gateway") && !Responded("http") && !Responded("ncsi") &&
-            !snapshot.Vpn.HasDefaultGateway && !Failed("proxy"))
+            !snapshot.Vpn.HasDefaultGateway && !ProxyProblem())
             return Critical("دروازه پاسخ می‌دهد، اما مقصدهای آزمون اینترنت در دسترس نیستند.",
                 new("با نقطهٔ اتصال گوشی امتحان کنید."), new("اتصال اینترنت روتر یا محل ارائه را بررسی کنید."),
                 new("در صورت استفاده، اتصال VPN را دوباره برقرار کنید."));
@@ -48,7 +50,7 @@ public sealed class RootCauseAnalyzer
             return Warning("این شبکه احتمالاً برای دسترسی به اینترنت به ورود نیاز دارد.",
                 new("صفحهٔ ورود شبکه را در مرورگر باز کنید.", "portal"), new("با نقطهٔ اتصال گوشی امتحان کنید."));
 
-        if (Failed("proxy") || snapshot.Proxy.InvalidSources.Count > 0)
+        if (ProxyProblem())
         {
             FixSuggestion fix = snapshot.Proxy.WindowsEnabled
                 ? new("پراکسی دستی کاربر فعلی را غیرفعال کنید.", "proxy-off")
