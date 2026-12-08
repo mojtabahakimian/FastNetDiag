@@ -37,9 +37,15 @@ public sealed class RootCauseAnalyzer
 
         if (Failed("internet") && Responded("gateway") && !Responded("http") && !Responded("ncsi") &&
             !snapshot.Vpn.HasDefaultGateway && !ProxyProblem())
+        {
+            if (snapshot.Results.Any(result => result.Category == "سرویس دمو" && result.Status == DiagnosticStatus.Success))
+                return Warning("آزمون‌های دسترسی عمومی موفق نبودند، اما دست‌کم یک مقصد دمو در دسترس است.",
+                    new("دمو را روی همین اتصال امتحان کنید."), new("جزئیات آزمون‌ها را ببینید.", "technical"));
+
             return Critical("دروازه پاسخ می‌دهد، اما مقصدهای آزمون اینترنت در دسترس نیستند.",
                 new("با نقطهٔ اتصال گوشی امتحان کنید."), new("اتصال اینترنت روتر یا محل ارائه را بررسی کنید."),
                 new("در صورت استفاده، اتصال VPN را دوباره برقرار کنید."));
+        }
 
         if (Responded("internet") && Failed("dns"))
             return Critical("اتصال با IP برقرار است، اما سامانهٔ DNS نتوانست نام دامنه را پیدا کند.",

@@ -85,6 +85,29 @@ internal static class DiagnosticChecksTests
             Console.WriteLine("PASS root cause: gateway timeout without PacketLossPercent still diagnoses unreachable gateway.");
         }
 
+        DiagnosticResult[] unavailablePublicProbes = [
+            new("adapters", "", "", DiagnosticStatus.Success, ""),
+            new("gateway", "", "", DiagnosticStatus.Success, ""),
+            new("internet", "", "", DiagnosticStatus.Error, ""),
+            new("http", "", "", DiagnosticStatus.Error, ""),
+            new("ncsi", "", "", DiagnosticStatus.Error, "")
+        ];
+        var limited = AnalyzeSnapshot(config, ProxyState.Empty, [
+            ..unavailablePublicProbes,
+            new("internal", "سرویس دمو", "", DiagnosticStatus.Success, "")
+        ], physicalAdapter: true);
+        var publicOnly = AnalyzeSnapshot(config, ProxyState.Empty, unavailablePublicProbes, physicalAdapter: true);
+        if (limited.Status != VerdictStatus.Warning || !limited.Fixes.Any(fix => fix.ActionId == "technical") ||
+            publicOnly.Status != VerdictStatus.Critical)
+        {
+            Console.Error.WriteLine("FAIL root cause: a reachable demo should be distinguished from a public-probe failure alone.");
+            failed++;
+        }
+        else
+        {
+            Console.WriteLine("PASS root cause: public probes failed while the demo remained reachable.");
+        }
+
         using var liveProxy = new TcpListener(IPAddress.Loopback, 0);
         liveProxy.Start();
         var livePort = ((IPEndPoint)liveProxy.LocalEndpoint).Port;
